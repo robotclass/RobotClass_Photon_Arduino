@@ -10,7 +10,7 @@
 
 #include <Arduino.h>
 #include <Wire.h>
-#include <SoftwareSerial.h>
+
 
 #define PH_HWIF_UART 0
 #define PH_HWIF_I2C 1
@@ -23,6 +23,10 @@
 #define CMD_EVENT_PUSH 0xA1
 #define CMD_EVENT_POP 0xA2
 #define CMD_PAGE 0xA3
+#define CMD_VERSION 0xA4
+#define CMD_INPUT 0xA5
+#define CMD_SET_BL 0xC4
+#define CMD_GET_INPUT 0xD2
 #define CMD_ERR_PAGE_N 0xB0
 #define CMD_ERR_ITEM_N 0xB1
 
@@ -35,32 +39,36 @@
 #define CMD_GET_PAGE 0xD1
 
 class PhHardware{
-	private:
-		TwoWire* _wire = nullptr;
-		Stream *_serial = nullptr;
-		Stream *_serial_debug = nullptr;
-		uint8_t _i2c_addr;
-		uint8_t _hwif;
-		uint8_t _status = 0x00;
+    private:
+        TwoWire* _wire = nullptr;
+        Stream *_serial = nullptr;
+        Stream *_serial_debug = nullptr;
+        uint8_t _i2c_addr;
+        uint8_t _hwif = 255;
+        uint8_t frame[70], used = 0;
+        uint32_t lastByte = 0;
+        bool receive();
+    protected:
+        uint8_t _page = 0;
+        virtual bool hasNumber(uint16_t id) { return false; }
+        virtual void queueEvent(const uint8_t *packet) {}
+        void poll();
+        uint8_t _status = 0x00;
 
-	public:
-		PhHardware();
-		void begin( TwoWire *wire, uint8_t addr );
-		void begin( Stream *serial );
-		void beginDebug( Stream *serial );
-		void printDebug( const char* msg );
-		uint8_t isDebug();
+    public:
+        PhHardware();
+        void begin( TwoWire *wire, uint8_t addr );
+        void begin( Stream *serial );
+        void beginDebug( Stream *serial );
+        void printDebug( const char* msg );
+        uint8_t isDebug();
 
-		uint8_t isUART();
-		uint8_t isI2C();
-		uint8_t readUART( uint8_t* buf );
-
-		uint8_t readCommands( uint8_t& eid, uint8_t& cmd );
-		uint8_t writeCommandUART( const char* buf );
-		uint8_t readCommandUART( const char* buf, uint8_t *data, uint8_t dsize );
-		uint8_t writeCommandI2C( const uint8_t *buf, uint8_t size );
-		uint8_t readCommandI2C( const uint8_t *buf, uint8_t size, uint8_t *data, uint8_t dsize );
-		bool getResponse( uint32_t timeout = 100 );
+        uint8_t isUART();
+        uint8_t isI2C();
+        uint8_t writeCommandUART(const char *command);
+        bool exchange(const char *command, uint8_t expected, uint16_t *value = nullptr);
+        uint8_t writeCommandI2C(const uint8_t *buf, uint8_t size);
+        uint8_t readCommandI2C(const uint8_t *buf, uint8_t size, uint8_t *data, uint8_t dsize);
 };
 
-#endif /* #ifndef __PHHARDWARE_H__ */
+#endif

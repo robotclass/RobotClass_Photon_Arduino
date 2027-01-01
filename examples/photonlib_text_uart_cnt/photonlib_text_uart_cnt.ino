@@ -1,12 +1,13 @@
 #include "RobotClass_Photon.h"
 
-RobotClass_Photon photon = RobotClass_Photon();
-Element& phtxt = photon.registerElement(0, 0, EL_TEXT);
+RobotClass_Photon photon;
+PhElement& phtxt = photon.registerElement(0, 0, EL_TEXT);
 
 int counter = 0;
 
 void setup () {
-    photon.begin();
+    Serial.begin(PH_DEFAULT_BAUD);
+    photon.begin(&Serial);
 }
 
 void loop () {
